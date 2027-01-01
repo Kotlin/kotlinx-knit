@@ -78,7 +78,32 @@ fun KnitContext.process(): Boolean {
     while (!fileQueue.isEmpty()) {
         if (!knit(fileQueue.removeFirst())) return false
     }
+    removeStaleGeneratedFiles()
     return true
+}
+
+private fun KnitContext.removeStaleGeneratedFiles() {
+    if (check) return
+    for (props in propsCache.values) {
+        val knit = props.knitConfig()
+        if (knit != null && knit.knitDir.isDirectory) {
+            knit.knitDir.listFiles()?.forEach { file ->
+                if (file.isFile && knit.nameRegex.matches(file.name) && file.canonicalFile !in writtenFiles) {
+                    log.info("Deleting stale $file ...")
+                    file.delete()
+                }
+            }
+        }
+        val testDir = props[TEST_DIR_PROP]?.let { props.getFile(TEST_DIR_PROP) }
+        if (testDir != null && testDir.isDirectory) {
+            testDir.listFiles()?.forEach { file ->
+                if (file.isFile && file.extension == "kt" && file.canonicalFile !in writtenFiles) {
+                    log.info("Deleting stale $file ...")
+                    file.delete()
+                }
+            }
+        }
+    }
 }
 
 class KnitConfig(
@@ -661,6 +686,7 @@ fun KnitContext.writeLinesIfNeeded(file: File, outLines: List<String>) {
     } catch (e: IOException) {
         null
     }
+    writtenFiles.add(file.canonicalFile)
     if (outLines != oldLines) {
         checkOrWrite(file, oldLines, outLines)
     }
