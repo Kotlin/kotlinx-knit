@@ -47,4 +47,5 @@ class KnitContext(
     val fileQueue = ArrayDeque(files)
     val apiIndexCache = HashMap<ApiIndexKey, ApiIndex>()
     val propsCache = HashMap<File, KnitProps>()
+    val writtenFiles = HashSet<File>()
 }
